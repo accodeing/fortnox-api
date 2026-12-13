@@ -467,6 +467,51 @@ RSpec.describe Fortnox::Customer, order: :defined do
     end
   end
 
+  describe 'GLN' do
+    context 'when the value contains anything but digits' do
+      let(:save_new) do
+        VCR.use_cassette("#{vcr_dir}/save_new_with_non_digit_gln") do
+          described_class.save(described_class.stub(name: 'Customer with non-digit GLN', gln: 'USER-42'))
+        end
+      end
+
+      it 'is rejected by Fortnox' do
+        expect { save_new }.to raise_error(Fortnox::RequestError, /endast innehålla siffror/)
+      end
+    end
+
+    context 'when the value is fewer than 13 digits' do
+      let(:save_new) do
+        VCR.use_cassette("#{vcr_dir}/save_new_with_short_gln") do
+          described_class.save(described_class.stub(name: 'Customer with short GLN', gln: '42'))
+        end
+      end
+
+      it 'is stored as given' do
+        expect(save_new.model.gln).to eq('42')
+      end
+    end
+
+    describe '.search' do
+      # Collection responses leave out GLN, so matches are identified by customer number.
+      let!(:customer) do
+        VCR.use_cassette("#{vcr_dir}/save_new_with_padded_gln") do
+          described_class.save(described_class.stub(name: 'Customer with padded GLN', gln: '0000000004242'))
+        end
+      end
+
+      it 'finds the customer by its full GLN' do
+        results = VCR.use_cassette("#{vcr_dir}/search_by_gln") { described_class.search(gln: '0000000004242') }
+        expect(results.map(&:customer_number)).to include(customer.customer_number)
+      end
+
+      it 'also matches on part of the GLN' do
+        results = VCR.use_cassette("#{vcr_dir}/search_by_partial_gln") { described_class.search(gln: '4242') }
+        expect(results.map(&:customer_number)).to include(customer.customer_number)
+      end
+    end
+  end
+
   describe 'country reference' do
     describe "with valid country code 'SE'" do
       let(:customer) do
