@@ -345,6 +345,16 @@ updated = customer.update(phone1: nil)
 Fortnox::Customer.save(updated) # phone1 is now cleared in Fortnox
 ```
 
+### Deleting a record
+
+```ruby
+Fortnox::Customer.delete('1') # => nil
+```
+
+Fortnox only lets you delete some resources, and refuses with a
+`Fortnox::RequestError` for the rest (orders and invoices are cancelled
+instead).
+
 ### Searching
 
 ```ruby

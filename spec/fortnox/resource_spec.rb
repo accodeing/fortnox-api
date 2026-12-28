@@ -166,6 +166,26 @@ RSpec.describe Fortnox::Resource do
     end
   end
 
+  describe '.delete' do
+    it 'sends a DELETE for the record' do
+      request = stub_request(:delete, %r{/customers/42\z}).to_return(status: 204)
+      Fortnox::Customer.delete('42')
+      expect(request).to have_been_requested
+    end
+
+    it 'returns nil' do
+      stub_request(:delete, %r{/customers/42\z}).to_return(status: 204)
+      expect(Fortnox::Customer.delete('42')).to be_nil
+    end
+
+    it 'raises Fortnox::RequestError when Fortnox refuses' do
+      body = { ErrorInformation: { error: 1, message: 'Kan inte hitta kunden', code: 2_000_433 } }.to_json
+      stub_request(:delete, %r{/customers/42\z})
+        .to_return(status: 404, body:, headers: { 'Content-Type' => 'application/json' })
+      expect { Fortnox::Customer.delete('42') }.to raise_error(Fortnox::RequestError, /Kan inte hitta kunden/)
+    end
+  end
+
   describe 'partial flag' do
     it 'marks instances parsed from a collection response as partial' do
       collection = TestResource.send(:parse, 'Things' => [{ 'Name' => 'a' }, { 'Name' => 'b' }])
