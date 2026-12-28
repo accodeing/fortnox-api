@@ -94,7 +94,14 @@ module Fortnox
         parse(response)
       end
 
-      [:get, :post, :put, :delete].each do |method|
+      def delete(id)
+        with_translated_errors do
+          parent.delete(path: "#{config.path}/#{id}", headers: { 'Accept' => 'application/json' })
+        end
+        nil
+      end
+
+      [:get, :post, :put].each do |method|
         define_method(method) do |**options|
           options[:headers] ||= {}
           options[:headers]['Content-Type'] = 'application/json'

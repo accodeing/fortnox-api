@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **`Resource.delete(id)` deletes a record**, e.g. `Fortnox::Customer.delete('42')`.
+  It returns `nil`, and raises `Fortnox::RequestError` when Fortnox refuses,
+  such as for a resource Fortnox does not let you delete. Before, `delete` was
+  only the raw HTTP call, and it never worked: it took `path:` and sent a
+  mangled path.
+
 ## [1.0.2] - 2026-11-17
 
 ### Changed
